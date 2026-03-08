@@ -45,6 +45,7 @@ def main():
 
     ok = 0
     err = 0
+    skip = 0
 
     with open(log_path, "a", encoding="utf-8") as logf:
         for idx, row in enumerate(df.itertuples(index=False), start=1):
@@ -86,6 +87,22 @@ def main():
                         created = created[0]
                     metadata_id = int(created["id"])
                     action_meta = "create_metadata"
+
+                existing_data = client.find_publication_data(metadata_id, creator_id)
+                if existing_data:
+                    skip += 1
+                    logf.write(json.dumps({
+                        "doi": doi,
+                        "metadata_id": metadata_id,
+                        "internal_authors": internal_ids,
+                        "meta_action": action_meta,
+                        "data_action": "skip_existing_publication_data",
+                        "result": "skipped_duplicate",
+                        "existing_publication_data_id": existing_data.get("id"),
+                    }) + "\n")
+                    print(f"[SKIP] {doi} metadata={metadata_id} publication_data exists id={existing_data.get('id')}")
+                    time.sleep(0.3)
+                    continue
 
                 payload_data = {
                     "creator": creator_id,
@@ -137,7 +154,7 @@ def main():
 
             time.sleep(0.3)
 
-    print(f"Done. OK={ok} ERR={err}")
+    print(f"Done. OK={ok} SKIP={skip} ERR={err}")
 
 if __name__ == "__main__":
     main()

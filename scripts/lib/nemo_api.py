@@ -97,6 +97,25 @@ class NemoClient:
                 return item
         return None
 
+    def find_publication_data(self, metadata_id: int, creator_id: int) -> Optional[Dict[str, Any]]:
+        """
+        Looks up an existing publication_data entry by (metadata, creator).
+        Note: this scans the first page returned.
+        """
+        data = self.get("publications/publication_data")
+
+        if isinstance(data, dict) and "results" in data:
+            results = data["results"]
+        elif isinstance(data, list):
+            results = data
+        else:
+            return None
+
+        for item in results:
+            if int(item.get("metadata", -1)) == metadata_id and int(item.get("creator", -1)) == creator_id:
+                return item
+        return None
+
 
 def load_env() -> Dict[str, str]:
     """
