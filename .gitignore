@@ -1,0 +1,18 @@
+# secrets
+.env
+
+# local data
+data/
+outputs/
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# macOS / editor
+.DS_Store
+.idea/
+.vscode/
