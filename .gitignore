@@ -1,5 +1,6 @@
 # secrets
 .env
+.env.real
 
 # local data
 data/
@@ -16,3 +17,4 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+*.swp

@@ -18,6 +18,7 @@ def main():
         doi = str(r["doi"]).strip()
         title = str(r.get("title_docx", "")).strip()
         authors_raw = str(r.get("authors_raw", "")).strip()
+        line = str(r.get("line", "")).strip()
 
         author_names = parse_author_names(authors_raw)
         matched_ids, unmatched = match_internal_authors(author_names, members)
@@ -26,6 +27,7 @@ def main():
             "doi": doi.upper(),
             "title_docx": title,
             "authors_raw": authors_raw,
+            "line": line,
             "internal_author_ids": ",".join(map(str, matched_ids)),
             "unmatched_authors": "; ".join(unmatched),
             "status": "READY" if len(matched_ids) > 0 else "NO_INTERNAL_AUTHORS",

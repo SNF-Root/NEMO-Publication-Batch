@@ -26,6 +26,66 @@ def is_title_length_error(err_text: str) -> bool:
     t = (err_text or "").lower()
     return "title" in t and "at most 255 characters" in t
 
+def is_journal_required_error(err_text: str) -> bool:
+    t = (err_text or "").lower()
+    return "journal" in t and "required" in t
+
+
+def extract_year(text: str):
+    m = re.search(r"\b(19|20)\d{2}\b", text or "")
+    return int(m.group(0)) if m else None
+
+
+def infer_journal_from_line(doi: str, line: str) -> str:
+    text = " ".join((line or "").split())
+    m = re.search(r"\bIn\s+(.+?)(?:,\s*(?:19|20)\d{2}\b|\. https?://doi\.org/|https?://doi\.org/)", text, re.I)
+    if m:
+        venue = m.group(1).strip(" ,.;")
+        if venue:
+            return venue
+
+    doi_upper = (doi or "").upper()
+    prefix_map = [
+        ("10.1109/", "IEEE Conference Proceedings"),
+        ("10.23919/", "IEEE Conference Proceedings"),
+        ("10.1115/", "ASME Conference Proceedings"),
+        ("10.1117/", "SPIE Proceedings"),
+        ("10.1364/", "Optica Conference Proceedings"),
+        ("10.15530/", "Conference Proceedings"),
+        ("10.2118/", "Conference Proceedings"),
+    ]
+    for prefix, fallback in prefix_map:
+        if doi_upper.startswith(prefix):
+            return fallback
+    return "Conference Proceedings"
+
+
+def create_metadata_with_title_fallback(client: NemoClient, doi: str, title: str, line: str = ""):
+    payload_meta = {
+        "doi": doi,
+        "title": title,
+        "journal": "",
+        "bibtex": "",
+        "json_metadata": "{}",
+        "year": extract_year(line),
+        "month": None,
+        "image_url": None,
+        "status": None,
+        "decision_time": None,
+    }
+    try:
+        return client.post("publications/publication_metadata", payload_meta)
+    except requests.HTTPError as e:
+        err_text = str(e)
+        if is_journal_required_error(err_text):
+            payload_meta["journal"] = infer_journal_from_line(doi, line)
+            return client.post("publications/publication_metadata", payload_meta)
+        if not is_title_length_error(err_text):
+            raise
+        payload_meta["title"] = doi
+        payload_meta["journal"] = payload_meta["journal"] or "Unknown"
+        return client.post("publications/publication_metadata", payload_meta)
+
 def main():
     load_dotenv()
     env = load_env()
@@ -62,27 +122,8 @@ def main():
                     action_meta = "reuse_metadata"
                 else:
                     title = normalize_title(str(row.title_docx))
-                    payload_meta = {
-                        "doi": doi,
-                        "title": title,
-                        "journal": "",
-                        "bibtex": "",
-                        "json_metadata": "{}",
-                        "year": None,
-                        "month": None,
-                        "image_url": None,
-                        "status": None,
-                        "decision_time": None,
-                    }
-                    try:
-                        created = client.post("publications/publication_metadata", payload_meta)
-                    except requests.HTTPError as e:
-                        # Some DOI lookups return markup-heavy titles that exceed the API's 255-char limit.
-                        if is_title_length_error(str(e)):
-                            payload_meta["title"] = doi
-                            created = client.post("publications/publication_metadata", payload_meta)
-                        else:
-                            raise
+                    source_line = str(getattr(row, "line", "") or "")
+                    created = create_metadata_with_title_fallback(client, doi, title, source_line)
                     if isinstance(created, list) and created:
                         created = created[0]
                     metadata_id = int(created["id"])

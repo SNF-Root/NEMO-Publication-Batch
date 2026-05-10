@@ -67,3 +67,9 @@ CAP=50 python scripts/03_upload.py
   - `NO_INTERNAL_AUTHORS`: no internal author match
 - Upload script retries `publication_data` by dropping invalid author IDs returned by NEMO.
 - For metadata title-length errors (255-char limit), upload retries metadata creation with a safe short title.
+
+## Contributors
+
+- Alexander Denton
+- Myint Myat Aung
+- Nicole Shimamoto
