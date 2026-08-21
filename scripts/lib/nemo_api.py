@@ -18,16 +18,13 @@ class NemoClient:
 
     def _url(self, path: str) -> str:
         path = path.strip().lstrip("/")
-        # allow passing full URLs too
         if path.startswith("http://") or path.startswith("https://"):
             return path
         return f"{self.api_root}/{path}/"
 
     def _raise_for_status_with_body(self, r: requests.Response) -> None:
-        """
-        Like r.raise_for_status(), but includes the server error body (JSON if possible),
-        which is critical for debugging 400s in NEMO.
-        """
+        """Like r.raise_for_status(), but includes the response body, which
+        is critical for debugging 400s in NEMO."""
         if r.ok:
             return
         try:
@@ -44,7 +41,6 @@ class NemoClient:
     def get(self, path: str, params: Optional[Dict[str, Any]] = None) -> JsonType:
         r = self.session.get(self._url(path), params=params, timeout=self.timeout)
         self._raise_for_status_with_body(r)
-        # Some endpoints might return non-JSON (rare) — handle gracefully
         try:
             return r.json()
         except Exception:
@@ -76,12 +72,26 @@ class NemoClient:
         except Exception:
             return (r.text or "").strip()
 
+    def list_tools(self) -> list:
+        """Full contents of /tools/: id, name, _description, visible,
+        category, etc. Authoritative source for tool_id resolution."""
+        results: list = []
+        path = "tools"
+        while path:
+            data = self.get(path)
+            if isinstance(data, dict) and "results" in data:
+                results.extend(data["results"])
+                path = data.get("next")
+            elif isinstance(data, list):
+                results.extend(data)
+                path = None
+            else:
+                path = None
+        return results
+
     def find_metadata_by_doi(self, doi: str) -> Optional[Dict[str, Any]]:
-        """
-        Looks up an existing publication_metadata entry by DOI.
-        Note: this scans the first page returned. If your instance paginates heavily,
-        we can add pagination later.
-        """
+        """Looks up an existing publication_metadata entry by DOI. Scans the
+        first page only."""
         doi_upper = doi.strip().upper()
         data = self.get("publications/publication_metadata")
 
@@ -97,11 +107,26 @@ class NemoClient:
                 return item
         return None
 
+    def list_publications(self) -> list:
+        """Full contents of publications/publications: doi, title, journal,
+        authors (internal ids), tools (internal ids), projects."""
+        results: list = []
+        path = "publications/publications"
+        while path:
+            data = self.get(path)
+            if isinstance(data, dict) and "results" in data:
+                results.extend(data["results"])
+                path = data.get("next")
+            elif isinstance(data, list):
+                results.extend(data)
+                path = None
+            else:
+                path = None
+        return results
+
     def find_publication_data(self, metadata_id: int, creator_id: int) -> Optional[Dict[str, Any]]:
-        """
-        Looks up an existing publication_data entry by (metadata, creator).
-        Note: this scans the first page returned.
-        """
+        """Looks up an existing publication_data entry by (metadata, creator).
+        Scans the first page only."""
         data = self.get("publications/publication_data")
 
         if isinstance(data, dict) and "results" in data:
@@ -118,9 +143,6 @@ class NemoClient:
 
 
 def load_env() -> Dict[str, str]:
-    """
-    Reads required config from environment (usually loaded via python-dotenv .env).
-    """
     api_root = os.environ.get("NEMO_API_ROOT", "").strip()
     token = os.environ.get("NEMO_TOKEN", "").strip()
     creator = os.environ.get("NEMO_CREATOR_ID", "").strip()
@@ -130,6 +152,6 @@ def load_env() -> Dict[str, str]:
     if not token:
         raise ValueError("Missing NEMO_TOKEN in environment")
     if not creator or not creator.isdigit():
-        raise ValueError("Missing or invalid NEMO_CREATOR_ID in environment")
+        raise ValueError("Missing or non-integer NEMO_CREATOR_ID in environment")
 
     return {"api_root": api_root, "token": token, "creator_id": creator}

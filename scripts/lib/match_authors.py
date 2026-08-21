@@ -35,7 +35,6 @@ def load_members(csv_path: str) -> Dict[str, Dict]:
     return {"exact": dict(exact_index), "last": dict(last_index)}
 
 def load_active_members(csv_path: str) -> Dict[str, Dict]:
-    # Backward-compatible alias: this project now matches against all members.
     return load_members(csv_path)
 
 def parse_author_names(authors_raw: str) -> List[str]:

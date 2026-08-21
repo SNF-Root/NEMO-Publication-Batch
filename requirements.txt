@@ -2,3 +2,9 @@ python-docx
 pandas
 requests
 python-dotenv
+docling
+tabulate
+pydantic
+curl_cffi
+playwright
+beautifulsoup4

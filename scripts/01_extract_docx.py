@@ -21,7 +21,7 @@ def main():
         w.writeheader()
         w.writerows(rows)
 
-    print(f"Extracted {len(rows)} publication lines → {out_path}")
+    print(f"Extracted {len(rows)} publication lines -> {out_path}")
 
 if __name__ == "__main__":
     main()
