@@ -9,7 +9,7 @@ Optionally, you may also import existing publications from NEMO to run a quick d
 1. Extract publication lines from `data/publications.docx`
 2. Optionally, extracts the publication information already uploaded from NEMO (using `NEMO_API_ROOT`)
 3. Build a download queue for the publication data, downloads each PDF (Unpaywall API or cURL impersonating a Chrome session), and converts it to Markdown with Docling
-4. Runs each publication PDF through AI for evidence-based inferencing on which tools on NEMO were used in the paper (reading from `data/nemo_tools.csv` and `assets/prompt.md`)
+4. Runs each publication PDF through AI for evidence-based inferencing on which tools on NEMO were used in the paper (reading from `data/nemo_tools.csv` and `prompts/inference.md`)
 5. Build an upload queue by matching author names to lab member IDs from `data/nemo_users.csv` and merging/preparing the data
 6. Upload `READY` rows to NEMO API
 
@@ -25,7 +25,8 @@ Optionally, you may also import existing publications from NEMO to run a quick d
 - `scripts/06_build_queue.py`: Build `outputs/batch_queue.csv`
 - `scripts/07_upload.py`: Upload publications to NEMO
 - `scripts/lib/`: Parsing, matching, and API helpers
-- `assets/prompt.md`: Prompt sent to the AI model when inferencing from the publication
+- `prompts/inference.md`: Prompt sent to the AI model when inferencing from the publication
+- `prompts/resolution.md`: Prompt sent to the AI model when resolving tool descriptions to their NEMO IDs
 
 ## Requirements
 

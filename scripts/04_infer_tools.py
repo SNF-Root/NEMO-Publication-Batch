@@ -22,8 +22,8 @@ MD_DIR = Path("outputs") / "publications" / "md"
 TOOLS_CSV = Path("data") / "nemo_tools.csv"
 
 SNF_GUIDE_CSV = Path("data") / "snf_guide_full_names.csv" # optional, create manually by scraping
-PROMPT_PATH = Path("assets") / "prompt.md"
-TOOL_RESOLVE_PROMPT_PATH = Path("assets") / "tool_resolve_prompt.md"
+PROMPT_PATH = Path("prompts") / "inference.md"
+TOOL_RESOLVE_PROMPT_PATH = Path("prompts") / "resolution.md"
 OUTPUT_CSV = Path("outputs") / "tool_inferences.csv"
 OUTPUT_SUMMARY_CSV = Path("outputs") / "tool_inferences_by_publication.csv"
 RESOLVED_TOOLS_CSV = Path("outputs") / "nemo_tools_resolved.csv"
